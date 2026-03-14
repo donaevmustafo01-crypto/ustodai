@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>UstodAI — Устоди Ҳушманд</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0F0A1E; color: #fff; max-width: 480px; margin: 0 auto; min-height: 100vh; }
+::-webkit-scrollbar { display: none; }
+
+.page { display: none; padding-bottom: 80px; min-height: 100vh; }
+.page.active { display: block; }
+
+/* NAV */
+.nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #1A1030; border-top: 1px solid #2D1B69; display: flex; padding: 8px 0 12px; z-index: 999; }
+.nav-btn { flex: 1; border: none; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; font-family: inherit; }
+.nav-ico { font-size: 20px; }
+.nav-lbl { font-size: 9px; font-weight: 800; color: #4B5563; }
+.nav-btn.active .nav-lbl { color: #8B5CF6; }
+.nav-dot { width: 4px; height: 4px; border-radius: 50%; background: #8B5CF6; margin: 0 auto; }
+
+/* HEADER */
+.header { background: linear-gradient(135deg, #1E0A3C, #2D1B69, #3730A3); padding: 20px 16px 24px; position: relative; overflow: hidden; }
+.header::before { content: '🎓'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-size: 80px; opacity: .08; }
+
+/* CARDS */
+.card { background: #1A1030; border-radius: 20px; padding: 16px; margin-bottom: 12px; border: 1px solid #2D1B69; }
+
+/* SUBJECT CARD */
+.subject-card { background: #1A1030; border-radius: 18px; padding: 16px; border: 1px solid #2D1B69; cursor: pointer; text-align: center; transition: all .2s; }
+.subject-card:active { transform: scale(.97); }
+.subject-card.selected { border-color: #8B5CF6; background: #2D1B69; }
+
+/* CHAT */
+.chat-container { height: calc(100vh - 220px); overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 85%; border-radius: 16px; padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+.msg.user { background: linear-gradient(135deg, #6D28D9, #7C3AED); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.msg.ai { background: #1A1030; border: 1px solid #2D1B69; color: #E5E7EB; align-self: flex-start; border-bottom-left-radius: 4px; }
+.msg.ai .msg-header { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px; color: #8B5CF6; font-weight: 800; }
+.typing { display: flex; gap: 4px; padding: 12px 16px; }
+.typing span { width: 8px; height: 8px; border-radius: 50%; background: #8B5CF6; animation: bounce .8s infinite; }
+.typing span:nth-child(2) { animation-delay: .15s; }
+.typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-8px); } }
+
+/* INPUT */
+.chat-input-box { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #1A1030; border-top: 1px solid #2D1B69; padding: 10px 14px; display: flex; gap: 8px; align-items: flex-end; }
+.chat-input { flex: 1; background: #0F0A1E; border: 1.5px solid #2D1B69; border-radius: 14px; padding: 10px 14px; font-size: 13px; font-family: inherit; outline: none; color: #fff; resize: none; max-height: 100px; min-height: 42px; }
+.chat-input:focus { border-color: #7C3AED; }
+.send-btn { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #6D28D9, #7C3AED); border: none; color: #fff; font-size: 18px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.send-btn:disabled { opacity: .4; }
+
+/* FORM */
+.form-input { width: 100%; background: #1A1030; border: 1.5px solid #2D1B69; border-radius: 12px; padding: 13px 14px; font-size: 14px; font-family: inherit; outline: none; color: #fff; margin-bottom: 12px; }
+.form-input:focus { border-color: #7C3AED; }
+.btn { width: 100%; border: none; border-radius: 14px; padding: 14px; font-weight: 800; font-size: 15px; cursor: pointer; font-family: inherit; }
+.btn-purple { background: linear-gradient(135deg, #6D28D9, #7C3AED); color: #fff; }
+.btn-outline { background: transparent; border: 1.5px solid #7C3AED; color: #8B5CF6; }
+
+/* CHIPS */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chip { flex-shrink: 0; border: 1.5px solid #2D1B69; border-radius: 20px; padding: 7px 14px; font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit; background: transparent; color: #9CA3AF; }
+.chip.active { border-color: #7C3AED; background: #2D1B69; color: #A78BFA; }
+
+/* PROGRESS */
+.progress-bar { height: 6px; background: #2D1B69; border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #7C3AED, #8B5CF6); border-radius: 3px; transition: width .3s; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #7C3AED; color: #fff; border-radius: 14px; padding: 12px 22px; font-size: 13px; font-weight: 700; z-index: 9999; display: none; white-space: nowrap; }
+
+/* BADGE */
+.badge { font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 20px; }
+.badge-purple { background: #2D1B69; color: #A78BFA; }
+.badge-green { background: #064E3B; color: #10B981; }
+.badge-yellow { background: #422006; color: #F59E0B; }
+
+.section-title { font-weight: 900; font-size: 16px; margin-bottom: 12px; }
+.pad { padding: 0 14px; }
+.mt14 { margin-top: 14px; }
+.divider { height: 1px; background: #2D1B69; margin: 12px 0; }
+</style>
+</head>
+<body>
+
+<!-- SETUP PAGE (First time) -->
+<div id="page-setup" class="page active">
+  <div style="min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px">
+    <div style="text-align:center;margin-bottom:32px">
+      <div style="font-size:80px;margin-bottom:12px">🎓</div>
+      <div style="font-size:28px;font-weight:900;background:linear-gradient(135deg,#A78BFA,#7C3AED);-webkit-background-clip:text;-webkit-text-fill-color:transparent">UstodAI</div>
+      <div style="font-size:14px;color:#6B7280;margin-top:6px">Устоди Ҳушманди шумо</div>
+    </div>
+
+    <div style="background:#1A1030;border-radius:20px;padding:20px;border:1px solid #2D1B69;margin-bottom:20px">
+      <div style="font-weight:800;font-size:15px;margin-bottom:8px">🔑 Калиди API</div>
+      <div style="font-size:12px;color:#6B7280;margin-bottom:12px">Калиди Anthropic API-ро ворид кунед. Он танҳо дар телефонатон сақт мешавад.</div>
+      <input type="password" id="api-key-input" class="form-input" placeholder="sk-ant-api03-...">
+      <button onclick="saveApiKey()" class="btn btn-purple">Оғоз кунед 🚀</button>
+    </div>
+
+    <div style="text-align:center;font-size:11px;color:#4B5563">
+      🔒 Калид танҳо дар телефонатон — мо намебинем
+    </div>
+  </div>
+</div>
+
+<!-- HOME PAGE -->
+<div id="page-home" class="page">
+  <div class="header">
+    <div style="display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1">
+      <div>
+        <div style="font-size:11px;color:rgba(255,255,255,.6);margin-bottom:2px">Хуш омадед!</div>
+        <div style="font-size:20px;font-weight:900" id="home-greeting">UstodAI 🎓</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button onclick="goPage('settings')" style="background:rgba(255,255,255,.15);border:none;border-radius:50%;width:38px;height:38px;color:#fff;cursor:pointer;font-size:16px">⚙️</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad">
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0">
+      <div style="background:#1A1030;border-radius:14px;padding:12px;text-align:center;border:1px solid #2D1B69">
+        <div style="font-size:22px">🔥</div>
+        <div style="font-weight:900;font-size:18px;color:#F59E0B" id="streak-count">0</div>
+        <div style="font-size:9px;color:#6B7280">Кунӯни</div>
+      </div>
+      <div style="background:#1A1030;border-radius:14px;padding:12px;text-align:center;border:1px solid #2D1B69">
+        <div style="font-size:22px">💬</div>
+        <div style="font-weight:900;font-size:18px;color:#8B5CF6" id="questions-count">0</div>
+        <div style="font-size:9px;color:#6B7280">Саволҳо</div>
+      </div>
+      <div style="background:#1A1030;border-radius:14px;padding:12px;text-align:center;border:1px solid #2D1B69">
+        <div style="font-size:22px">⭐</div>
+        <div style="font-weight:900;font-size:18px;color:#10B981" id="xp-count">0</div>
+        <div style="font-size:9px;color:#6B7280">XP</div>
+      </div>
+    </div>
+
+    <!-- Quick Start -->
+    <div style="background:linear-gradient(135deg,#1E0A3C,#2D1B69);border-radius:20px;padding:18px;margin-bottom:18px;position:relative;overflow:hidden">
+      <div style="position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:60px;opacity:.1">🤖</div>
+      <div style="font-size:11px;color:#A78BFA;font-weight:800;margin-bottom:4px">⚡ ЗУД ОҒОЗ</div>
+      <div style="font-size:18px;font-weight:900;margin-bottom:6px">Савол бипурс!</div>
+      <div style="font-size:12px;color:rgba(255,255,255,.6);margin-bottom:14px">AI устод ҳар саволро ҷавоб медиҳад</div>
+      <button onclick="goPage('chat')" class="btn btn-purple" style="max-width:160px">💬 Чат кун →</button>
+    </div>
+
+    <!-- Subjects -->
+    <div class="section-title">📚 Фанҳо</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px">
+      ${[
+        {ico:'🔢',name:'Математика',color:'#1E3A5F',border:'#1D4ED8',desc:'Алгебра, геометрия'},
+        {ico:'⚗️',name:'Физика',color:'#1a2e1a',border:'#059669',desc:'Механика, оптика'},
+        {ico:'🧪',name:'Химия',color:'#3a1a1a',border:'#DC2626',desc:'Реаксияҳо, элементҳо'},
+        {ico:'🌿',name:'Биология',color:'#1a3a1a',border:'#16A34A',desc:'Ҳайвонот, наботот'},
+        {ico:'📖',name:'Таърих',color:'#3a2a1a',border:'#D97706',desc:'Тоҷикистон, ҷаҳон'},
+        {ico:'🌍',name:'Ҷуғрофия',color:'#1a2a3a',border:'#0891B2',desc:'Табиат, мамлакатҳо'},
+        {ico:'📝',name:'Адабиёт',color:'#2a1a3a',border:'#7C3AED',desc:'Шеър, наср'},
+        {ico:'🇬🇧',name:'Англисӣ',color:'#1a1a3a',border:'#4F46E5',desc:'Grammar, vocabulary'},
+      ].map(s => `
+        <div class="subject-card" onclick="startSubject('${s.name}','${s.ico}')" style="background:${s.color};border-color:${s.border}">
+          <div style="font-size:32px;margin-bottom:6px">${s.ico}</div>
+          <div style="font-weight:800;font-size:13px">${s.name}</div>
+          <div style="font-size:10px;color:#9CA3AF;margin-top:3px">${s.desc}</div>
+        </div>`).join('')}
+    </div>
+
+    <!-- Recent Questions -->
+    <div class="section-title">🕐 Охирин Саволҳо</div>
+    <div id="recent-questions">
+      <div style="text-align:center;padding:24px;color:#6B7280">
+        <div style="font-size:40px;margin-bottom:8px">💭</div>
+        <div style="font-size:13px">Ҳанӯз савол надодед</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT PAGE -->
+<div id="page-chat" class="page" style="padding-bottom:120px">
+  <div style="background:#1A1030;padding:12px 14px;border-bottom:1px solid #2D1B69;position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px">
+    <button onclick="goPage('home')" style="background:#2D1B69;border:none;border-radius:50%;width:34px;height:34px;color:#fff;cursor:pointer;font-size:16px">←</button>
+    <div style="flex:1">
+      <div style="font-weight:800;font-size:15px" id="chat-title">💬 UstodAI</div>
+      <div style="font-size:11px;color:#8B5CF6" id="chat-subject">Ҳама фанҳо</div>
+    </div>
+    <button onclick="clearChat()" style="background:#2D1B69;border:none;border-radius:10px;padding:5px 10px;color:#A78BFA;font-size:11px;font-weight:800;cursor:pointer">🗑️ Тоза</button>
+  </div>
+
+  <!-- Subject chips -->
+  <div style="padding:10px 14px;background:#1A1030;border-bottom:1px solid #2D1B69">
+    <div class="chips" id="subject-chips">
+      <button class="chip active" onclick="setSubject('Ҳама',this)">Ҳама</button>
+      <button class="chip" onclick="setSubject('Математика 🔢',this)">🔢 Математика</button>
+      <button class="chip" onclick="setSubject('Физика ⚗️',this)">⚗️ Физика</button>
+      <button class="chip" onclick="setSubject('Химия 🧪',this)">🧪 Химия</button>
+      <button class="chip" onclick="setSubject('Биология 🌿',this)">🌿 Биология</button>
+      <button class="chip" onclick="setSubject('Таърих 📖',this)">📖 Таърих</button>
+      <button class="chip" onclick="setSubject('Англисӣ 🇬🇧',this)">🇬🇧 Англисӣ</button>
+    </div>
+  </div>
+
+  <div class="chat-container" id="chat-messages">
+    <!-- Welcome message -->
+    <div class="msg ai">
+      <div class="msg-header">🎓 UstodAI</div>
+      Салом! Ман устоди ҳушманди шумо ҳастам. Ҳар саволе ки доред — бипурсед! 📚
+
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px">
+        ${['2+2 чист?','H2O чист?','Тоҷикистон кай мустақил шуд?','Hello нависед','Пифагор теоремаи'].map(q => `
+          <button onclick="quickQuestion('${q}')" style="background:#2D1B69;border:none;border-radius:10px;padding:6px 10px;color:#A78BFA;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">${q}</button>
+        `).join('')}
+      </div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="chat-input-box">
+    <textarea id="chat-input" class="chat-input" placeholder="Саволатонро нависед..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+    <button id="send-btn" class="send-btn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<!-- TESTS PAGE -->
+<div id="page-tests" class="page">
+  <div style="background:#1A1030;padding:14px;border-bottom:1px solid #2D1B69">
+    <div style="font-weight:900;font-size:18px;margin-bottom:12px">📝 Тестҳо</div>
+    <div class="chips">
+      <button class="chip active" onclick="filterTests('all',this)">Ҳама</button>
+      <button class="chip" onclick="filterTests('math',this)">🔢 Математика</button>
+      <button class="chip" onclick="filterTests('physics',this)">⚗️ Физика</button>
+      <button class="chip" onclick="filterTests('history',this)">📖 Таърих</button>
+    </div>
+  </div>
+  <div class="pad mt14" id="tests-list"></div>
+</div>
+
+<!-- TEST PLAY PAGE -->
+<div id="page-test-play" class="page">
+  <div style="background:#1A1030;padding:12px 14px;border-bottom:1px solid #2D1B69;display:flex;align-items:center;gap:10px">
+    <button onclick="goPage('tests')" style="background:#2D1B69;border:none;border-radius:50%;width:34px;height:34px;color:#fff;cursor:pointer">←</button>
+    <div style="flex:1">
+      <div style="font-weight:800" id="test-title">Тест</div>
+      <div style="font-size:11px;color:#8B5CF6" id="test-progress-text">1/10</div>
+    </div>
+    <div id="test-timer" style="font-weight:900;color:#F59E0B;font-size:16px">5:00</div>
+  </div>
+  <div style="padding:6px 14px;background:#1A1030;border-bottom:1px solid #2D1B69">
+    <div class="progress-bar"><div class="progress-fill" id="test-progress-bar" style="width:10%"></div></div>
+  </div>
+  <div class="pad mt14" id="test-content"></div>
+</div>
+
+<!-- PROFILE PAGE -->
+<div id="page-profile" class="page">
+  <div style="background:linear-gradient(135deg,#1E0A3C,#2D1B69,#3730A3);padding:24px 16px 32px;text-align:center">
+    <div style="width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 12px;border:3px solid rgba(255,255,255,.2)">🎓</div>
+    <div style="font-size:20px;font-weight:900;margin-bottom:4px" id="profile-name">Донишҷӯй</div>
+    <div style="margin-top:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap" id="profile-badges"></div>
+  </div>
+
+  <div class="pad mt14">
+    <!-- XP Progress -->
+    <div class="card" style="margin:0 0 14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span style="font-weight:800">⭐ Сатҳи XP</span>
+        <span style="color:#8B5CF6;font-weight:800" id="xp-level">Сатҳи 1</span>
+      </div>
+      <div class="progress-bar" style="margin-bottom:6px">
+        <div class="progress-fill" id="xp-progress" style="width:30%"></div>
+      </div>
+      <div style="font-size:11px;color:#6B7280" id="xp-text">30 / 100 XP</div>
+    </div>
+
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px">
+      ${[
+        {l:'Саволҳо',v:'questions-stat',i:'💬',c:'#8B5CF6'},
+        {l:'Тестҳо',v:'tests-stat',i:'📝',c:'#10B981'},
+        {l:'Кунӯни',v:'streak-stat',i:'🔥',c:'#F59E0B'},
+        {l:'Ҷавобҳои дуруст',v:'correct-stat',i:'✅',c:'#3B82F6'},
+      ].map(s => `
+        <div style="background:#1A1030;border-radius:14px;padding:14px;border:1px solid #2D1B69;text-align:center">
+          <div style="font-size:24px;margin-bottom:4px">${s.i}</div>
+          <div style="font-weight:900;font-size:20px;color:${s.c}" id="${s.v}">0</div>
+          <div style="font-size:10px;color:#6B7280">${s.l}</div>
+        </div>`).join('')}
+    </div>
+
+    <!-- Achievements -->
+    <div class="section-title">🏆 Дастовардҳо</div>
+    <div id="achievements"></div>
+  </div>
+</div>
+
+<!-- SETTINGS PAGE -->
+<div id="page-settings" class="page">
+  <div style="background:#1A1030;padding:14px;border-bottom:1px solid #2D1B69;display:flex;align-items:center;gap:10px">
+    <button onclick="goPage('home')" style="background:#2D1B69;border:none;border-radius:50%;width:34px;height:34px;color:#fff;cursor:pointer">←</button>
+    <div style="font-weight:900;font-size:18px">⚙️ Танзимот</div>
+  </div>
+  <div class="pad mt14">
+    <div class="card" style="margin:0 0 14px">
+      <div style="font-weight:800;margin-bottom:8px">🔑 Калиди API</div>
+      <input type="password" id="settings-api-key" class="form-input" placeholder="sk-ant-api03-...">
+      <button onclick="updateApiKey()" class="btn btn-purple">💾 Сақт кун</button>
+    </div>
+
+    <div class="card" style="margin:0 0 14px">
+      <div style="font-weight:800;margin-bottom:8px">👤 Номи шумо</div>
+      <input type="text" id="settings-name" class="form-input" placeholder="Номатонро нависед">
+      <button onclick="updateName()" class="btn btn-outline">💾 Сақт кун</button>
+    </div>
+
+    <div class="card" style="margin:0 0 14px">
+      <div style="font-weight:800;margin-bottom:12px">🌐 Забони ҷавоб</div>
+      ${['🇹🇯 Тоҷикӣ','🇷🇺 Русӣ','🇺🇸 Англисӣ'].map((l,i) => `
+        <div onclick="setLang(${i},this)" style="padding:10px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px;border:1.5px solid ${i===0?'#7C3AED':'#2D1B69'};background:${i===0?'#2D1B69':'transparent'};margin-bottom:8px" data-lang="${i}">
+          <span style="font-size:20px">${l.split(' ')[0]}</span>
+          <span style="font-weight:700">${l.split(' ')[1]}</span>
+          ${i===0?'<span style="margin-left:auto;color:#8B5CF6;font-size:18px">✓</span>':''}
+        </div>`).join('')}
+    </div>
+
+    <button onclick="resetAll()" style="width:100%;background:none;border:1.5px solid #EF4444;border-radius:14px;padding:14px;color:#EF4444;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">🗑️ Ҳамаро нест кун</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="nav" id="bottom-nav" style="display:none">
+  <button class="nav-btn active" onclick="goPage('home')" id="nav-home">
+    <span class="nav-ico">🏠</span><span class="nav-lbl">Асосӣ</span>
+    <div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" onclick="goPage('chat')" id="nav-chat">
+    <span class="nav-ico">💬</span><span class="nav-lbl">Чат</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('tests')" id="nav-tests">
+    <span class="nav-ico">📝</span><span class="nav-lbl">Тестҳо</span>
+  </button>
+  <button class="nav-btn" onclick="goPage('profile')" id="nav-profile">
+    <span class="nav-ico">👤</span><span class="nav-lbl">Профил</span>
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// STATE
+let apiKey = localStorage.getItem('ustodai_key') || '';
+let userName = localStorage.getItem('ustodai_name') || 'Донишҷӯй';
+let stats = JSON.parse(localStorage.getItem('ustodai_stats') || '{"questions":0,"tests":0,"streak":0,"correct":0,"xp":0}');
+let chatHistory = [];
+let currentSubject = 'Ҳама';
+let currentLang = parseInt(localStorage.getItem('ustodai_lang') || '0');
+let isTyping = false;
+
+const LANGS = ['тоҷикӣ','русӣ','англисӣ'];
+
+// INIT
+function init() {
+  if (apiKey) {
+    showApp();
+  }
+}
+
+function showApp() {
+  document.getElementById('page-setup').classList.remove('active');
+  document.getElementById('page-home').classList.add('active');
+  document.getElementById('bottom-nav').style.display = 'flex';
+  updateStatsUI();
+  document.getElementById('home-greeting').textContent = `Салом, ${userName}! 🎓`;
+  renderTests();
+  renderAchievements();
+}
+
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key || !key.startsWith('sk-ant')) {
+    showToast('⚠️ Калид нодуруст!', '#EF4444');
+    return;
+  }
+  apiKey = key;
+  localStorage.setItem('ustodai_key', key);
+
+  // Ask for name
+  const name = prompt('Номатонро ворид кунед:') || 'Донишҷӯй';
+  userName = name;
+  localStorage.setItem('ustodai_name', name);
+
+  showApp();
+  showToast('✅ Хуш омадед, ' + name + '!');
+}
+
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.remove('active');
+    const dot = b.querySelector('.nav-dot');
+    if (dot) dot.remove();
+  });
+  const nb = document.getElementById('nav-' + id);
+  if (nb) {
+    nb.classList.add('active');
+    const d = document.createElement('div');
+    d.className = 'nav-dot';
+    nb.appendChild(d);
+  }
+
+  if (id === 'profile') updateProfileUI();
+  if (id === 'settings') {
+    document.getElementById('settings-api-key').value = apiKey;
+    document.getElementById('settings-name').value = userName;
+  }
+}
+
+function showToast(msg, color = '#7C3AED') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+// CHAT
+function setSubject(subj, btn) {
+  currentSubject = subj;
+  document.querySelectorAll('#subject-chips .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('chat-subject').textContent = subj === 'Ҳама' ? 'Ҳама фанҳо' : subj;
+}
+
+function startSubject(name, ico) {
+  currentSubject = name + ' ' + ico;
+  goPage('chat');
+  document.getElementById('chat-title').textContent = ico + ' ' + name;
+  document.getElementById('chat-subject').textContent = name;
+}
+
+function quickQuestion(q) {
+  document.getElementById('chat-input').value = q;
+  sendMessage();
+}
+
+async function sendMessage() {
+  if (isTyping) return;
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  addMessage(text, 'user');
+  chatHistory.push({ role: 'user', content: text });
+
+  // Update stats
+  stats.questions++;
+  stats.xp += 5;
+  saveStats();
+  updateStatsUI();
+
+  // Show typing
+  isTyping = true;
+  document.getElementById('send-btn').disabled = true;
+  const typingEl = addTyping();
+
+  try {
+    const langInstr = currentLang === 0 ? 'Ҷавобро бо забони тоҷикӣ деҳ.' :
+                      currentLang === 1 ? 'Отвечай на русском языке.' :
+                      'Answer in English.';
+
+    const subjInstr = currentSubject !== 'Ҳама' ?
+      `Мавзӯъ: ${currentSubject}.` : '';
+
+    const systemPrompt = `Ту устоди мактаб ҳастӣ ба номи UstodAI. ${subjInstr} ${langInstr}
+Хусусиятҳои ту:
+- Ҷавобҳои кӯтоҳ ва равшан медиҳӣ
+- Мисолҳо истифода мекунӣ
+- Донишҷӯро дилгарм мекунӣ
+- Агар ҷавоб нодуруст бошад, мулоим тасҳеҳ мекунӣ
+- Emoji истифода мекунӣ
+- Ҷавоб ба забони ${LANGS[currentLang]}`;
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: chatHistory
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.error) throw new Error(data.error.message);
+
+    const aiText = data.content[0].text;
+    chatHistory.push({ role: 'assistant', content: aiText });
+
+    typingEl.remove();
+    addMessage(aiText, 'ai');
+
+    // Add to recent questions
+    addRecentQuestion(text);
+
+    stats.xp += 10;
+    saveStats();
+    updateStatsUI();
+
+  } catch (err) {
+    typingEl.remove();
+    let errMsg = '❌ Хатогӣ юз дод. Калиди API-ро тасдиқ кунед.';
+    if (err.message.includes('invalid')) errMsg = '❌ Калиди API нодуруст аст!';
+    if (err.message.includes('quota')) errMsg = '❌ Лимити API тамом шуд!';
+    addMessage(errMsg, 'ai');
+  }
+
+  isTyping = false;
+  document.getElementById('send-btn').disabled = false;
+  input.focus();
+}
+
+function addMessage(text, role) {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  if (role === 'ai') {
+    div.innerHTML = `<div class="msg-header">🎓 UstodAI</div>${text.replace(/\n/g,'<br>')}`;
+  } else {
+    div.textContent = text;
+  }
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `<div class="msg-header">🎓 UstodAI</div><div class="typing"><span></span><span></span><span></span></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function clearChat() {
+  chatHistory = [];
+  document.getElementById('chat-messages').innerHTML = `
+    <div class="msg ai">
+      <div class="msg-header">🎓 UstodAI</div>
+      Чат тоза шуд! Савол нависед 📚
+    </div>`;
+}
+
+function addRecentQuestion(q) {
+  const rq = document.getElementById('recent-questions');
+  const div = document.createElement('div');
+  div.style.cssText = 'background:#1A1030;border-radius:12px;padding:10px 12px;margin-bottom:8px;border:1px solid #2D1B69;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px';
+  div.innerHTML = `<span style="color:#8B5CF6">💬</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${q}</span><span style="color:#4B5563;font-size:11px">Ҳозир</span>`;
+  div.onclick = () => { document.getElementById('chat-input').value = q; goPage('chat'); };
+  if (rq.querySelector('.empty-state, div[style*="text-align:center"]')) rq.innerHTML = '';
+  rq.insertBefore(div, rq.firstChild);
+  if (rq.children.length > 5) rq.removeChild(rq.lastChild);
+}
+
+// TESTS
+const TESTS = [
+  {
+    id:1, title:'Математика — Асосӣ', subject:'math', ico:'🔢', time:300,
+    questions:[
+      {q:'2 × 8 = ?', opts:['14','16','18','20'], correct:1},
+      {q:'√144 = ?', opts:['11','12','13','14'], correct:1},
+      {q:'15% аз 200 = ?', opts:['25','30','35','40'], correct:1},
+      {q:'7² = ?', opts:['42','47','49','56'], correct:2},
+      {q:'0.5 × 0.5 = ?', opts:['0.1','0.25','0.5','1'], correct:1},
+    ]
+  },
+  {
+    id:2, title:'Физика — Механика', subject:'physics', ico:'⚗️', time:300,
+    questions:[
+      {q:'Суръат = ?', opts:['m/s','kg','N','J'], correct:0},
+      {q:'F = m × ?', opts:['v','a','t','s'], correct:1},
+      {q:'1 Ньютон = ?', opts:['1 kg×m/s','1 kg×m/s²','1 kg/s','1 m/s²'], correct:1},
+      {q:'Нури суръати км/с?', opts:['100,000','200,000','300,000','400,000'], correct:2},
+    ]
+  },
+  {
+    id:3, title:'Таърихи Тоҷикистон', subject:'history', ico:'📖', time:300,
+    questions:[
+      {q:'Тоҷикистон кай мустақил шуд?', opts:['1989','1990','1991','1992'], correct:2},
+      {q:'Пойтахти Тоҷикистон?', opts:['Хуҷанд','Кӯлоб','Душанбе','Бохтар'], correct:2},
+      {q:'Асосгузори давлати Тоҷикистон?', opts:['Рашидов','Раҳмонов','Набиев','Искандаров'], correct:1},
+      {q:'Тоҷикистон дар кадом қитъа?', opts:['Африқо','Аврупо','Осиё','Америка'], correct:2},
+    ]
+  },
+];
+
+let currentTest = null;
+let currentQuestion = 0;
+let testScore = 0;
+let testTimer = null;
+let testTimeLeft = 0;
+
+function renderTests() {
+  const list = document.getElementById('tests-list');
+  if (!list) return;
+  list.innerHTML = TESTS.map(t => `
+    <div style="background:#1A1030;border-radius:16px;padding:16px;margin-bottom:12px;border:1px solid #2D1B69;cursor:pointer" onclick="startTest(${t.id})">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:48px;height:48px;border-radius:14px;background:#2D1B69;display:flex;align-items:center;justify-content:center;font-size:24px">${t.ico}</div>
+        <div style="flex:1">
+          <div style="font-weight:800;font-size:15px">${t.title}</div>
+          <div style="font-size:12px;color:#6B7280;margin-top:2px">${t.questions.length} савол • ${t.time/60} дақиқа</div>
+        </div>
+        <span style="background:#2D1B69;color:#A78BFA;font-size:20px;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center">›</span>
+      </div>
+    </div>`).join('');
+}
+
+function filterTests(f, btn) {
+  document.querySelectorAll('#page-tests .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  const list = document.getElementById('tests-list');
+  const filtered = f === 'all' ? TESTS : TESTS.filter(t => t.subject === f);
+  list.innerHTML = filtered.map(t => `
+    <div style="background:#1A1030;border-radius:16px;padding:16px;margin-bottom:12px;border:1px solid #2D1B69;cursor:pointer" onclick="startTest(${t.id})">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:48px;height:48px;border-radius:14px;background:#2D1B69;display:flex;align-items:center;justify-content:center;font-size:24px">${t.ico}</div>
+        <div style="flex:1">
+          <div style="font-weight:800;font-size:15px">${t.title}</div>
+          <div style="font-size:12px;color:#6B7280;margin-top:2px">${t.questions.length} савол • ${t.time/60} дақиқа</div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function startTest(id) {
+  currentTest = TESTS.find(t => t.id === id);
+  currentQuestion = 0;
+  testScore = 0;
+  testTimeLeft = currentTest.time;
+
+  document.getElementById('test-title').textContent = currentTest.ico + ' ' + currentTest.title;
+  goPage('test-play');
+  renderQuestion();
+  startTimer();
+}
+
+function renderQuestion() {
+  if (currentQuestion >= currentTest.questions.length) {
+    finishTest();
+    return;
+  }
+
+  const q = currentTest.questions[currentQuestion];
+  const progress = ((currentQuestion + 1) / currentTest.questions.length) * 100;
+
+  document.getElementById('test-progress-text').textContent = `${currentQuestion+1}/${currentTest.questions.length}`;
+  document.getElementById('test-progress-bar').style.width = progress + '%';
+
+  document.getElementById('test-content').innerHTML = `
+    <div style="font-size:12px;color:#8B5CF6;font-weight:800;margin-bottom:10px">Савол ${currentQuestion+1}</div>
+    <div style="font-size:18px;font-weight:800;margin-bottom:20px;line-height:1.5">${q.q}</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${q.opts.map((opt, i) => `
+        <button onclick="answerQuestion(${i})" style="background:#1A1030;border:2px solid #2D1B69;border-radius:14px;padding:14px 16px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;text-align:left;font-family:inherit">
+          <span style="color:#8B5CF6;font-weight:800;margin-right:8px">${['A','B','C','D'][i]}.</span>${opt}
+        </button>`).join('')}
+    </div>`;
+}
+
+function answerQuestion(idx) {
+  const q = currentTest.questions[currentQuestion];
+  const btns = document.querySelectorAll('#test-content button');
+
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.correct) btn.style.borderColor = '#10B981';
+    else if (i === idx && idx !== q.correct) btn.style.borderColor = '#EF4444';
+  });
+
+  if (idx === q.correct) {
+    testScore++;
+    stats.correct++;
+    showToast('✅ Дуруст!', '#059669');
+  } else {
+    showToast('❌ Нодуруст!', '#DC2626');
+  }
+
+  setTimeout(() => {
+    currentQuestion++;
+    renderQuestion();
+  }, 1000);
+}
+
+function finishTest() {
+  clearInterval(testTimer);
+  const percent = Math.round((testScore / currentTest.questions.length) * 100);
+
+  stats.tests++;
+  stats.xp += testScore * 20;
+  saveStats();
+  updateStatsUI();
+
+  document.getElementById('test-content').innerHTML = `
+    <div style="text-align:center;padding:20px">
+      <div style="font-size:72px;margin-bottom:16px">${percent >= 80?'🏆':percent>=60?'👍':'📚'}</div>
+      <div style="font-size:28px;font-weight:900;margin-bottom:8px;color:${percent>=80?'#10B981':percent>=60?'#F59E0B':'#EF4444'}">${percent}%</div>
+      <div style="font-size:16px;color:#9CA3AF;margin-bottom:20px">${testScore}/${currentTest.questions.length} дуруст</div>
+      <div style="font-size:14px;color:#8B5CF6;margin-bottom:24px">+${testScore*20} XP</div>
+      <button onclick="startTest(${currentTest.id})" class="btn btn-purple" style="margin-bottom:10px">🔄 Боз кӯшиш кун</button>
+      <button onclick="goPage('tests')" class="btn btn-outline">← Тестҳо</button>
+    </div>`;
+}
+
+function startTimer() {
+  clearInterval(testTimer);
+  testTimer = setInterval(() => {
+    testTimeLeft--;
+    const m = Math.floor(testTimeLeft / 60);
+    const s = testTimeLeft % 60;
+    document.getElementById('test-timer').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+    if (testTimeLeft <= 30) document.getElementById('test-timer').style.color = '#EF4444';
+    if (testTimeLeft <= 0) { clearInterval(testTimer); finishTest(); }
+  }, 1000);
+}
+
+// PROFILE
+function updateProfileUI() {
+  document.getElementById('profile-name').textContent = userName;
+  document.getElementById('questions-stat').textContent = stats.questions;
+  document.getElementById('tests-stat').textContent = stats.tests;
+  document.getElementById('streak-stat').textContent = stats.streak;
+  document.getElementById('correct-stat').textContent = stats.correct;
+
+  const level = Math.floor(stats.xp / 100) + 1;
+  const xpInLevel = stats.xp % 100;
+  document.getElementById('xp-level').textContent = 'Сатҳи ' + level;
+  document.getElementById('xp-progress').style.width = xpInLevel + '%';
+  document.getElementById('xp-text').textContent = `${xpInLevel} / 100 XP`;
+
+  renderAchievements();
+}
+
+function renderAchievements() {
+  const ach = document.getElementById('achievements');
+  if (!ach) return;
+  const list = [
+    {i:'🌟',n:'Аввалин қадам',d:'Аввалин савол пурсидед',done:stats.questions>=1},
+    {i:'💬',n:'Донишҷӯи фаъол',d:'10 савол пурсидед',done:stats.questions>=10},
+    {i:'📝',n:'Тестчӣ',d:'Аввалин тест додед',done:stats.tests>=1},
+    {i:'🏆',n:'Устод',d:'50 савол пурсидед',done:stats.questions>=50},
+    {i:'⭐',n:'XP 100',d:'100 XP ҷамъ кунед',done:stats.xp>=100},
+  ];
+  ach.innerHTML = list.map(a => `
+    <div style="background:${a.done?'#1A2D1A':'#1A1030'};border-radius:14px;padding:14px;margin-bottom:8px;display:flex;gap:12px;align-items:center;border:1px solid ${a.done?'#059669':'#2D1B69'}">
+      <span style="font-size:28px;opacity:${a.done?1:.3}">${a.i}</span>
+      <div>
+        <div style="font-weight:700;color:${a.done?'#fff':'#6B7280'}">${a.n}</div>
+        <div style="font-size:11px;color:#6B7280">${a.d}</div>
+      </div>
+      ${a.done?'<span style="margin-left:auto;color:#10B981;font-weight:800">✅</span>':'<span style="margin-left:auto;color:#374151">🔒</span>'}
+    </div>`).join('');
+}
+
+// SETTINGS
+function updateApiKey() {
+  const key = document.getElementById('settings-api-key').value.trim();
+  if (!key.startsWith('sk-ant')) { showToast('❌ Калид нодуруст!', '#EF4444'); return; }
+  apiKey = key;
+  localStorage.setItem('ustodai_key', key);
+  showToast('✅ Калид сақт шуд!');
+}
+
+function updateName() {
+  const name = document.getElementById('settings-name').value.trim();
+  if (!name) return;
+  userName = name;
+  localStorage.setItem('ustodai_name', name);
+  document.getElementById('home-greeting').textContent = `Салом, ${name}! 🎓`;
+  showToast('✅ Ном сақт шуд!');
+}
+
+function setLang(idx, el) {
+  currentLang = idx;
+  localStorage.setItem('ustodai_lang', idx);
+  document.querySelectorAll('[data-lang]').forEach((e,i) => {
+    e.style.borderColor = i===idx?'#7C3AED':'#2D1B69';
+    e.style.background = i===idx?'#2D1B69':'transparent';
+    e.innerHTML = e.innerHTML.replace(/<span[^>]*>✓<\/span>/,'');
+    if (i===idx) e.innerHTML += '<span style="margin-left:auto;color:#8B5CF6;font-size:18px">✓</span>';
+  });
+  showToast('✅ Забон тағйир ёфт!');
+}
+
+function resetAll() {
+  if (confirm('Ҳамаро нест кунем?')) {
+    localStorage.clear();
+    location.reload();
+  }
+}
+
+// STATS
+function updateStatsUI() {
+  const s = document.getElementById('streak-count');
+  const q = document.getElementById('questions-count');
+  const x = document.getElementById('xp-count');
+  if (s) s.textContent = stats.streak;
+  if (q) q.textContent = stats.questions;
+  if (x) x.textContent = stats.xp;
+}
+
+function saveStats() {
+  localStorage.setItem('ustodai_stats', JSON.stringify(stats));
+}
+
+// START
+init();
+</script>
+</body>
+</html>
